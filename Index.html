@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PlanitOrbit — Clickable Prototype (v8.0 — All Together)</title>
+<style>
+  :root { --fg:#111; --muted:#666; --bg:#f7f7f9; --card:#fff; --cta:#111; --danger:#c1121f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial; color:var(--fg); background:var(--bg); }
+  .app { max-width:480px; margin:0 auto; min-height:100vh; display:flex; flex-direction:column; }
+  header { padding:14px 12px; background:#fff; border-bottom:1px solid #eee; text-align:center; position:sticky; top:0; z-index:5;}
+  header img { height:40px; display:block; margin:0 auto 6px; }
+  header h1{ margin:0; font-size:18px; }
+  header p{ margin:0; color:var(--muted); font-size:12px; }
+  main{ flex:1; padding:16px; } footer{ padding:8px 16px 24px; text-align:center; color:#999; }
+  .card{ background:#fff; border:1px solid #eee; border-radius:16px; padding:16px; margin:12px 0; box-shadow:0 1px 0 rgba(0,0,0,0.02); }
+  .title{ font-weight:700; margin:0 0 8px; font-size:20px; }
+  .muted{ color:#70757a; font-size:12px; }
+  .row{ display:flex; gap:10px; align-items:center; } .col{ flex:1; }
+  .between{ display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  button{ appearance:none; border:none; background:var(--cta); color:#fff; padding:14px 16px; border-radius:14px; font-weight:700; cursor:pointer; width:100%; }
+  button[disabled]{ background:#cfcfcf; }
+  .btn-secondary{ background:#ececf1; color:#111; }
+  .btn-ghost{ background:transparent; color:#111; border:1px solid #ddd; }
+  input,select,textarea{ width:100%; padding:12px; border:1px solid #ddd; border-radius:12px; font-family:inherit; }
+  textarea{ min-height:80px; resize:vertical; }
+  .pill{ font-size:12px; background:#eef; padding:4px 10px; border-radius:999px; }
+  .hint{ font-size:11px; color:#8a6d3b; background:#fff6e5; border:1px solid #f6d28f; padding:6px 8px; border-radius:8px; margin-top:6px; }
+  .mini { font-size:11px; color:#777; }
+  #devBack { position:fixed; right:14px; bottom:14px; z-index:9999; background:var(--danger); color:#fff; padding:12px 16px; border-radius:12px; font-weight:800; letter-spacing:0.5px; box-shadow:0 4px 10px rgba(0,0,0,0.15); }
+
+  /* Feed (screenshot styling) */
+  .feed-tabs { display:flex; gap:12px; margin:8px 0 0; }
+  .feed-tabs .tab { flex:0 0 auto; padding:12px 16px; background:#f0f1f4; border:1px solid #e6e7eb; border-radius:999px; text-align:center; cursor:pointer; font-weight:800; }
+  .feed-tabs .tab.active { background:#111; color:#fff; border-color:#111; }
+  .feed-grid { display:grid; grid-template-columns:1fr; gap:14px; margin-top:12px; }
+  .feed-card { background:#fff; border:1px solid #eee; border-radius:20px; overflow:hidden; box-shadow:0 2px 12px rgba(0,0,0,0.04); }
+  .feed-cover { position:relative; width:100%; height:230px; overflow:hidden; background:#ddd; }
+  .feed-cover img { width:100%; height:100%; object-fit:cover; display:block; }
+  .feed-chip { position:absolute; left:14px; top:14px; background:rgba(17,17,17,0.92); color:#fff; padding:8px 12px; border-radius:999px; font-size:13px; font-weight:700; }
+  .feed-title { font-weight:800; font-size:20px; margin-top:6px; }
+  .feed-sub { color:#666; font-size:13px; margin-top:2px; }
+  .feed-meta { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:10px; }
+  .avatar-row { display:flex; align-items:center; gap:6px; }
+  .avatar { width:28px; height:28px; border-radius:50%; object-fit:cover; border:2px solid #fff; box-shadow:0 0 0 1px #eee; }
+  .actions { display:flex; gap:12px; }
+  .like-card { background:#fff; color:#111; border:1px solid #ddd; border-radius:16px; padding:10px 12px; width:88px; display:flex; flex-direction:column; align-items:center; font-weight:700; }
+  .like-card .heart { font-size:18px; line-height:1; }
+  .join-btn { background:#111; color:#fff; border-radius:16px; padding:14px 18px; font-weight:800; }
+
+  /* Modal */
+  .modal-scrim { position:fixed; inset:0; background:rgba(0,0,0,0.5); display:flex; align-items:flex-end; justify-content:center; z-index:50; }
+  .modal { width:100%; max-width:480px; background:#fff; border-radius:16px 16px 0 0; padding:12px; max-height:90vh; overflow:auto; }
+  .modal-cover { width:100%; height:240px; border-radius:12px; overflow:hidden; margin-bottom:8px; }
+  .modal-cover img { width:100%; height:100%; object-fit:cover; }
+  .modal-actions { display:flex; gap:8px; margin-top:8px; }
+
+  /* Signup + OTP */
+
+  /* Social sign-in */
+  .social-row{ display:flex; flex-direction:column; gap:10px; }
+  .social-btn{ display:flex; align-items:center; justify-content:center; gap:10px; width:100%;
+    padding:12px 14px; border-radius:12px; border:1px solid #ddd; background:#fff; color:#111; font-weight:700; }
+  .social-btn:active{ transform:translateY(1px); }
+  .social-icon{ width:18px; height:18px; display:inline-block; }
+  .divider{ display:flex; align-items:center; gap:10px; margin:10px 0; color:#777; font-size:12px; }
+  .divider::before, .divider::after{ content:""; flex:1; height:1px; background:#e5e5ea; }
+
+  .auth-tabs { display:flex; gap:8px; margin-top:8px; }
+  .auth-tabs button { flex:1; }
+  .otp-boxes { display:flex; gap:8px; justify-content:center; margin:8px 0; }
+  .otp-box { width:42px; height:48px; text-align:center; font-size:22px; border:1px solid #ddd; border-radius:12px; }
+
+  /* Onboarding chips/sliders */
+  .chips{ display:flex; flex-wrap:wrap; gap:8px; } 
+  .chip{ padding:8px 12px; border:1px solid #ddd; border-radius:999px; cursor:pointer; user-select:none; }
+  .chip.active{ background:#111; color:#fff; border-color:#111; }
+  .pill.small{ font-size:11px; padding:2px 8px; }
+  textarea{ min-height:80px; resize:vertical; }
+
+  /* Orbit map */
+  #orbitSvg { width:100%; height:420px; display:block; border-radius:12px; background:radial-gradient(circle at center, #fafafa 0%, #f2f4f8 100%); border:1px solid #eee; }
+  .node { cursor:pointer; transition: transform 120ms ease; }
+  .node:hover { transform: scale(1.06); }
+  .node text { font-size:10px; fill:#fff; font-weight:700; text-anchor:middle; dominant-baseline:central; pointer-events:none; }
+  .node circle { stroke:#fff; stroke-width:1; }
+  .node.excluded circle { opacity:0.25; stroke:#000; stroke-dasharray:3 2; }
+  .me circle { fill:#2b7; stroke:#fff; stroke-width:2; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <img src="PlanItOrbit Logo V1.png" alt="PlanitOrbit logo"/>
+    <h1>PlanitOrbit</h1>
+    <p>Plans that revolve around your circle</p>
+  </header>
+  <main id="screen"></main>
+  <footer>Phase 1 Prototype • Not real data</footer>
+</div>
+<button id="devBack" onclick="navBack()">⬅ BACK (DEV)</button>
+
+<script>
+// ---------- State ----------
+const S = {
+  user: {
+    id:"you", name:"You",
+    home_city:"London, Ontario",
+    home_coords:{ lat:42.9837, lng:-81.2497 },
+    orbit_radius_km: 12,
+    mutual_threshold: 1,
+    location_weight: 0.6,
+    onboarding: { completed: false, version: 1 }
+  },
+  auth: { method:"email", identifier:"", name:"", otp:"", verified:false },
+  contacts: [],
+  navStack: [],
+  // Onboarding temp answers
+  ob:{ purpose:null, availability:[], sizes:[], vibes:[], travelKm:15, discoverable:true, interests:[] },
+  // Event creation working state
+  event: null,
+  // Feed
+  feed: [],
+  feedCursor: 0,
+  feedFilter: "for_you"
+};
+
+const el = id => document.getElementById(id);
+const mount = (html, prev) => { if (prev) S.navStack.push(prev); el('screen').innerHTML = html; window.scrollTo(0,0); };
+function navBack(){ const prev = S.navStack.pop(); if(prev && typeof prev === 'function') prev(); else (S.user.onboarding.completed?screenHome():screenSignup1()); }
+
+// ---------- Sample contacts ----------
+function seedContacts(){
+  if (S.contacts.length) return;
+  const names = [
+    "Sam Adams","Alex Chen","Jess Lee","Mike Patel","Nina Gomez","Omar Khan","Priya Rao","Tommy Wu","Vera Ivanova",
+    "Ben Smith","Cara Liu","Diego Flores","Ella Johnson","Farah Aziz","Gabe Rossi","Hiro Tanaka","Ivy Nguyen",
+    "Jamal Carter","Kara Quinn","Liam O'Brien","Maya Singh","Noah Park","Olivia Cruz","Pablo Reyes","Quinn Hall",
+    "Rita Patel","Sofia Mendes","Theo Zhang","Uma Shah","Vik Ram","Wes Lee","Xena Park","Yara Faris","Zane Cole"
+  ];
+  const groups = ["Gym Crew","Family","Church","Work","Neighbors","Ball","FBA"];
+  names.forEach((n,i)=>{
+    const dist = Math.round(Math.max(1, (Math.random()**0.7)*60)); // km
+    const mutual = Math.floor(Math.max(1, Math.min(20, Math.round((Math.random()**0.6)*20))));
+    const g = groups[i % groups.length];
+    S.contacts.push({ id:"c"+i, name:n, mutual, group:g, dist_km: dist, avatar:`https://i.pravatar.cc/150?img=${(i%70)+1}` });
+  });
+}
+
+// ---------- Scoring helpers (for orbit map) ----------
+function scoreContact(c, locWeight){
+  const D = 20; // km decay
+  const loc = Math.exp(-c.dist_km / D);
+  const maxMutual = Math.max(...S.contacts.map(x=>x.mutual), 1);
+  const mhat = c.mutual / maxMutual;
+  const mutualWeight = 1 - locWeight;
+  const score = mutualWeight * mhat + (1 - mutualWeight) * loc;
+  return { loc, mhat, score };
+}
+function radiusFromScore(score, rMin, rMax){ return rMin + (rMax - rMin) * (1 - score); }
+function initials(n){ return n.split(" ").map(p=>p[0]).join("").slice(0,3).toUpperCase(); }
+function colorByGroup(g){
+  switch(g){
+    case "Gym Crew": return "#3d7";
+    case "Family": return "#fb6";
+    case "Church": return "#a7f";
+    case "Work": return "#6cf";
+    case "Neighbors": return "#f77";
+    case "Ball": return "#6b8";
+    case "FBA": return "#9ad";
+    default: return "#111";
+  }
+}
+
+// ---------- Feed Data (with photo covers) ----------
+function seedFeed(){
+  if (S.feed.length) return;
+  const covers = [10,11,12,13,14,15,16,17,18,19,20,21,22];
+  const cats = ["Outdoors & Nature","Social & Food","Sports & Rec Games","Arts & Culture","Fitness & Movement","Health & Wellness","Tech/Professional","Community/Service","Pets","Outdoors & Nature","Social & Food","Sports & Rec Games","Arts & Culture"];
+  const titles = ["Golden Hour Hike at Springbank","Neighborhood Coffee Crawl","Pickup Soccer at Chelsea Green","Indie Film Night","Sunrise Stair Run Challenge","Sunday Yoga in the Park","Product Builders Mini-Meet","River Cleanup + BBQ","Group Dog Walk — East Lions","Sunset Ride to Komoka","Taco Tuesday Social","Beginner Pickleball Ladders","Gallery Stroll + Gelato"];
+  const venues = ["Springbank Park","Richmond Row","Chelsea Green Park","Hyland Cinema","Harris Park Steps","Victoria Park","Innovation Works","Medway Creek","East Lions Park","Thames Valley Trail","Byron Village","Boyle Courts","Dundas Place"];
+  const times = ["Today • 7:00 pm","Today • 6:30 pm","Tomorrow • 5:30 pm","Fri • 8:00 pm","Sat • 6:15 am","Sun • 10:00 am","Thu • 6:00 pm","Sat • 9:00 am","Sun • 4:00 pm","Wed • 6:45 pm","Tue • 7:00 pm","Mon • 6:00 pm","Sat • 2:00 pm"];
+  for(let i=0;i<titles.length;i++){
+    const invited = [S.contacts[i%S.contacts.length], S.contacts[(i+1)%S.contacts.length], S.contacts[(i+2)%S.contacts.length]];
+    const likes = Math.floor(20 + Math.random()*160);
+    S.feed.push({
+      id:"ev"+(100+i),
+      title: titles[i],
+      city: "London, ON",
+      category: cats[i],
+      cover: `https://picsum.photos/id/${covers[i]}/800/500`,
+      time: times[i],
+      venue: venues[i],
+      invited,
+      goingCount: Math.floor(10+Math.random()*24),
+      liked: false,
+      joined: false,
+      likes
+    });
+  }
+}
+
+// ---------- SIGNUP ----------
+function screenSignup1(){
+  mount(`
+    <div class="card">
+      <div class="title">Create your account</div>
+      <div class="muted">Use email or mobile number. We’ll send a 6‑digit code to verify.</div>
+    </div>
+    <div class="card">      <div class="social-row">
+        <button class="social-btn" onclick="continueWith('google')">
+          <span class="social-icon" aria-hidden="true">
+            <svg viewBox="0 0 533.5 544.3"><path fill="#EA4335" d="M533.5 278.4c0-18.5-1.5-37-4.8-54.9H272.1v104.1h147.3c-6.3 33.9-25 62.6-53.4 81.6v67.8h86.5c50.6-46.6 80.9-115.3 80.9-198.6z"/><path fill="#34A853" d="M272.1 544.3c72.9 0 134.2-24.1 178.9-65.3l-86.5-67.8c-24.1 16.2-55 25.7-92.4 25.7-70.9 0-131-47.8-152.5-112.2H31.8v70.3c44.4 88.2 135.6 149.3 240.3 149.3z"/><path fill="#4A90E2" d="M119.6 324.6c-8.6-25.8-8.6-53.1 0-78.9V175.4H31.8c-38.3 76.5-38.3 167.1 0 243.6l87.8-70.4z"/><path fill="#FBBC05" d="M272.1 107.7c39.7-.6 77.9 14.6 106.8 42.3l79.9-79.9C414.4 24.3 345.1-2 272.1 0 167.4 0 76.2 61.1 31.8 149.3l87.8 70.3C141 154.9 201.2 107.1 272.1 107.7z"/></svg>
+          </span>
+          Continue with Google
+        </button>
+        <button class="social-btn" onclick="continueWith('apple')">
+          <span class="social-icon" aria-hidden="true">
+            <svg viewBox="0 0 256 256"><path d="M176.4 240c-10.5 10.3-22.1 10.8-33.7 4.6-12-6.3-22.9-6.6-35.5 0-15.7 8.1-23.9 5.7-33.7-4.6C40.3 197.7 33.1 132 63 96.9c14.9-17.4 34-27 54.1-27 13.5 0 25.3 4.7 34.2 4.7 8.5 0 22.9-5.8 39.9-5.8-6.9 20.1-10.4 40.4-31.3 52.8-9.4 5.7-22.4 9-37.1 8.1 3.1 19.7 12.9 37.1 27.3 49.9 13.2 11.8 27.5 18.7 39.4 18.7 1 0 2 0 3-.1-2.2 7.2-5.2 14.4-9.1 21.8zM161 25.2c0 13.9-5.7 27.6-14.9 37.6-9.6 10.4-25.9 18.3-39.3 17-1.1-13.3 5-27 14.4-36.6 9.7-9.9 26.3-17.1 39.8-18 .3 0 .6 0 .9 0-.3 0-.6 0-.9 0z" fill="#000"/></svg>
+          </span>
+          Continue with Apple
+        </button>
+        <button class="social-btn" onclick="continueWith('facebook')">
+          <span class="social-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path fill="#1877F2" d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078V12.07h3.047V9.414c0-3.007 1.792-4.668 4.533-4.668 1.312 0 2.686.235 2.686.235v2.953h-1.513c-1.49 0-1.953.927-1.953 1.874v2.263h3.328l-.532 3.492h-2.796V24C19.612 23.094 24 18.1 24 12.073z"/></svg>
+          </span>
+          Continue with Facebook
+        </button>
+      </div>
+      <div class="divider">or</div>
+      <div class="auth-tabs">
+        <button class="${S.auth.method==='email'?'':'btn-secondary'}" onclick="setAuthMethod('email')">Email</button>
+        <button class="${S.auth.method==='phone'?'':'btn-secondary'}" onclick="setAuthMethod('phone')">Phone</button>
+      </div>
+      <div style="height:8px"></div>
+      <label>${S.auth.method==='email'?'Email address':'Mobile number'}</label>
+      <input id="authIdent" placeholder="${S.auth.method==='email'?'you@domain.com':'+1 555 555 5555'}" value="${S.auth.identifier}" oninput="onIdentChange()"/>
+      <div style="height:8px"></div>
+      <label>First name</label>
+      <input id="authName" placeholder="Your name" value="${S.auth.name}" oninput="onNameChange()"/>
+      <div class="row" style="margin-top:12px">
+        <div class="col"><button class="btn-secondary" onclick="screenSignup1()">Reset</button></div>
+        <div class="col"><button id="toOTP" onclick="screenSignup2()" disabled>Continue</button></div>
+      </div>
+      <div class="mini" style="margin-top:8px">By continuing, you agree to our Terms and Privacy Policy.</div>
+    </div>
+  `);
+  validateSignup1();
+}
+function setAuthMethod(m){ S.auth.method = m; screenSignup1(); }
+function onIdentChange(){ S.auth.identifier = el('authIdent').value.trim(); validateSignup1(); }
+function onNameChange(){ S.auth.name = el('authName').value.trim(); validateSignup1(); }
+function validateSignup1(){
+  const ok = S.auth.identifier.length >= (S.auth.method==='email'?5:7);
+  const btn = document.getElementById('toOTP'); if(btn) btn.disabled = !ok;
+}
+
+function continueWith(provider){
+  // Prototype: pretend we got a successful federated auth response
+  S.auth.verified = true;
+  S.auth.method = provider;
+  S.user.name = S.auth.name || 'You';
+  // After social sign-in, go straight to onboarding
+  screenOnboarding1();
+}
+function screenSignup2(){
+  mount(`
+    <div class="card">
+      <div class="title">Verify ${S.auth.method==='email'?'your email':'your phone'}</div>
+      <div class="muted">We sent a 6‑digit code to <b>${S.auth.identifier||'(missing)'}</b>. Enter it below.</div>
+    </div>
+    <div class="card">
+      <div class="otp-boxes">
+        <input class="otp-box" maxlength="1" id="c1" oninput="otpNext(1)"/>
+        <input class="otp-box" maxlength="1" id="c2" oninput="otpNext(2)"/>
+        <input class="otp-box" maxlength="1" id="c3" oninput="otpNext(3)"/>
+        <input class="otp-box" maxlength="1" id="c4" oninput="otpNext(4)"/>
+        <input class="otp-box" maxlength="1" id="c5" oninput="otpNext(5)"/>
+        <input class="otp-box" maxlength="1" id="c6" oninput="otpNext(6)"/>
+      </div>
+      <div class="row">
+        <div class="col"><button class="btn-secondary" onclick="screenSignup1()">Back</button></div>
+        <div class="col"><button id="otpGo" onclick="completeSignup()" disabled>Create account</button></div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <div class="col"><button class="btn-ghost" onclick="resendCode()">Resend code</button></div>
+        <div class="col" style="text-align:right"><span class="mini">Use 123456 in this prototype</span></div>
+      </div>
+    </div>
+  `, screenSignup1);
+  document.getElementById('c1').focus();
+}
+function otpNext(i){
+  const cur = document.getElementById('c'+i);
+  if(cur.value.length===1 && i<6) document.getElementById('c'+(i+1)).focus();
+  validateOTP();
+}
+function validateOTP(){
+  const code = ['c1','c2','c3','c4','c5','c6'].map(id=> (document.getElementById(id).value||'')).join('');
+  const ok = code.length===6;
+  const btn = document.getElementById('otpGo'); if(btn) btn.disabled = !ok;
+  S.auth.otp = code;
+}
+function resendCode(){ alert('Prototype: code re-sent to '+(S.auth.identifier||'your contact')+'.'); }
+function completeSignup(){
+  const ok = S.auth.otp && S.auth.otp.length===6;
+  if(!ok) return;
+  if(S.auth.otp==='123456'){ alert('Verified ✔'); }
+  S.user.name = S.auth.name || 'You';
+  screenOnboarding1();
+}
+
+// ---------- ONBOARDING (2 screens) ----------
+function screenOnboarding1(){
+  mount(`
+    <div class="card">
+      <div class="title">Let’s tune your orbit</div>
+      <div class="muted">Answer a few quick questions so we can match you with the right people and events.</div>
+    </div>
+
+    <div class="card">
+      <label>What brings you to PlanItOrbit? (single select)</label>
+      <select id="obPurpose">
+        <option value="">—</option>
+        <option>Meet new people nearby</option>
+        <option>Organize events</option>
+        <option>Find things to do</option>
+        <option>Grow my community</option>
+        <option>Professional networking</option>
+        <option>Other</option>
+      </select>
+    </div>
+
+    <div class="card">
+      <div class="title">When are you usually free? (pick any)</div>
+      <div class="chips">
+        ${["Weeknights","Friday nights","Weekends","Weekday mornings","Flexible"].map(x=>`<span class="chip" onclick="chipToggle(this,'availability','${x}')">${x}</span>`).join('')}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="title">Preferred event sizes</div>
+      <div class="chips">
+        ${["Intimate (2–6)","Small (7–20)","Medium (20–60)","Large (60+)"].map(x=>`<span class="chip" onclick="chipToggle(this,'sizes','${x}')">${x}</span>`).join('')}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="between">
+        <div class="title">Travel comfort</div>
+        <span class="pill small" id="travelVal">${S.ob.travelKm} km</span>
+      </div>
+      <input type="range" id="obTravel" min="0" max="30" value="${S.ob.travelKm}" oninput="onTravelChange()">
+      <div class="muted">How far will you go for a great event?</div>
+    </div>
+
+    <div class="card">
+      <label><input type="checkbox" id="obDiscoverable" ${S.ob.discoverable?'checked':''}> Allow people within my orbit to discover my public-to-orbit events</label>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <div class="col"><button class="btn-secondary" onclick="skipOnboarding()">Skip for now</button></div>
+        <div class="col"><button onclick="saveOB1()">Continue</button></div>
+      </div>
+    </div>
+  `);
+}
+function chipToggle(node, key, value, maxCount){
+  const arr = S.ob[key];
+  const i = arr.indexOf(value);
+  if(i>=0){ arr.splice(i,1); node.classList.remove('active'); }
+  else{
+    if(maxCount && arr.length>=maxCount){ alert("You can choose up to "+maxCount+"."); return; }
+    arr.push(value); node.classList.add('active');
+  }
+}
+function onTravelChange(){ S.ob.travelKm = parseInt(el('obTravel').value,10); el('travelVal').textContent = S.ob.travelKm + " km"; }
+function saveOB1(){
+  S.ob.purpose = el('obPurpose').value || null;
+  S.ob.discoverable = el('obDiscoverable').checked;
+  screenOnboarding2();
+}
+function skipOnboarding(){
+  S.user.onboarding.completed = true;
+  screenHome();
+}
+
+function screenOnboarding2(){
+  mount(`
+    <div class="card">
+      <div class="title">Set your orbit & interests</div>
+      <div class="muted">These defaults guide what you see. You can adjust anytime.</div>
+    </div>
+
+    <div class="card">
+      <label>Home City</label>
+      <input id="obCity" value="${S.user.home_city}" />
+      <div class="row" style="margin-top:8px">
+        <div class="col">
+          <label>Orbit radius (km)</label>
+          <input type="range" id="obRadius" min="5" max="60" value="${S.user.orbit_radius_km}" oninput="onOBOrbitChange()">
+        </div>
+        <div style="width:90px; text-align:right"><span id="obRadiusVal" class="pill small">${S.user.orbit_radius_km} km</span></div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <div class="col">
+          <label>Mutual friend threshold</label>
+          <input type="range" id="obMutual" min="0" max="10" value="${S.user.mutual_threshold}" oninput="onOBOrbitChange()">
+        </div>
+        <div style="width:90px; text-align:right"><span id="obMutualVal" class="pill small">≥ ${S.user.mutual_threshold}</span></div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <div class="col">
+          <label>Location weight</label>
+          <input type="range" id="obLocW" min="0" max="100" value="${Math.round(S.user.location_weight*100)}" oninput="onOBOrbitChange()">
+        </div>
+        <div style="width:90px; text-align:right"><span id="obLocWVal" class="pill small">${Math.round(S.user.location_weight*100)}%</span></div>
+      </div>
+      <div class="hint">Presets: <button class="btn-ghost" onclick="presetRadius(5)">Nearby (5 km)</button> <button class="btn-ghost" onclick="presetRadius(12)">Citywide (12 km)</button> <button class="btn-ghost" onclick="presetRadius(25)">Flexible (25 km)</button></div>
+    </div>
+
+    <div class="card">
+      <div class="title">Interests (pick up to 12)</div>
+      <input id="interestSearch" placeholder="Search interests…" oninput="renderInterestChips()"/>
+      <div id="interestChips" class="chips" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <div class="col"><button class="btn-secondary" onclick="screenOnboarding1()">Back</button></div>
+        <div class="col"><button onclick="completeOnboarding()">Done</button></div>
+      </div>
+    </div>
+  `, screenOnboarding1);
+  renderInterestChips();
+}
+function onOBOrbitChange(){
+  const r = parseInt(el('obRadius').value,10);
+  const m = parseInt(el('obMutual').value,10);
+  const lw = parseInt(el('obLocW').value,10);
+  el('obRadiusVal').textContent = r + " km";
+  el('obMutualVal').textContent = "≥ " + m;
+  el('obLocWVal').textContent = lw + "%";
+}
+function presetRadius(km){ el('obRadius').value = km; onOBOrbitChange(); }
+function renderInterestChips(){
+  const q = (el('interestSearch').value || "").toLowerCase();
+  const taxonomy = {
+    "Outdoors": ["Hiking","Cycling","Running","Camping","Climbing","Water sports"],
+    "Sports/Games": ["Basketball","Soccer","Pickleball","Tennis","Board games","Esports"],
+    "Arts/Culture": ["Live music","Open mics","Galleries","Theatre","Photography","Writing"],
+    "Food/Drink": ["Coffee","Brunch","Potlucks","Wine","Breweries","Cooking classes"],
+    "Wellness": ["Yoga","Meditation","Gym","Mindfulness","Dance","Breathwork"],
+    "Tech/Professional": ["Startups","Product","Design","Engineering","Marketing","Investing"],
+    "Community/Service": ["Volunteering","Neighborhood meetups","Parents & kids","Language exchange"],
+    "Misc": ["Dogs","Cars","Book club","Anime","Gardening"]
+  };
+  const box = el('interestChips');
+  const all = Object.values(taxonomy).flat();
+  const picks = S.ob.interests;
+  const items = all.filter(x=>x.toLowerCase().includes(q)).map(x=>{
+    const active = picks.includes(x) ? "active" : "";
+    return `<span class="chip ${active}" onclick="toggleInterest(this,'${x}')">${x}</span>`;
+  });
+  box.innerHTML = items.join('') || '<span class="muted">No matches</span>';
+}
+function toggleInterest(node, name){
+  const i = S.ob.interests.indexOf(name);
+  if(i>=0){ S.ob.interests.splice(i,1); node.classList.remove('active'); }
+  else{
+    if(S.ob.interests.length>=12){ alert("You can pick up to 12 interests."); return; }
+    S.ob.interests.push(name); node.classList.add('active');
+  }
+}
+function completeOnboarding(){
+  S.user.home_city = el('obCity').value.trim() || S.user.home_city;
+  S.user.orbit_radius_km = parseInt(el('obRadius').value,10);
+  S.user.mutual_threshold = parseInt(el('obMutual').value,10);
+  S.user.location_weight = parseInt(el('obLocW').value,10)/100;
+  S.user.onboarding.completed = true;
+  screenHome();
+}
+
+// ---------- HOME ----------
+function screenHome(){
+  seedContacts(); seedFeed();
+  mount(`
+    <div class="card">
+      <div class="between"><div class="title">Home</div><span class="pill">${S.user.home_city}</span></div>
+      <div class="muted" style="margin:6px 0">Default orbit • ${S.user.orbit_radius_km} km • Mutual ≥ ${S.user.mutual_threshold} • Location weight ${Math.round(S.user.location_weight*100)}%</div>
+      ${S.user.onboarding.completed ? '' : '<div class="hint">Onboarding Incomplete — <button class="btn-ghost" onclick="screenOnboarding1()">Finish now</button></div>'}
+      <button onclick="screenCreate1Basics()">+ Create a Plan</button>
+      <div class="row" style="margin-top:8px">
+        <div class="col"><button class="btn-secondary" onclick="screenDiscover()">Discover</button></div>
+        <div class="col"><button class="btn-secondary" onclick="screenSettings()">Settings</button></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="between"><div class="title">For you</div><span class="muted">Based on your orbit & interests</span></div>
+      ${renderFeedHTML(S.feed.slice(0,3))}
+      <div class="row" style="margin-top:12px"><div class="col"><button class="btn-secondary" onclick="screenDiscover()">See more</button></div></div>
+    </div>
+  `);
+}
+
+// ---------- FEED (cards + discover) ----------
+function bulletLine(city, venue, time){ return `${city} • ${venue} • ${time}`; }
+function feedCardHTML(e){
+  const avatars = e.invited.map(a=>`<img class="avatar" src="${a.avatar}" alt="${a.name}">`).join('');
+  return `
+    <div class="feed-card">
+      <div class="feed-cover" onclick="openEvent('${e.id}')">
+        <img src="${e.cover}" alt="${e.title} cover"/>
+        <span class="feed-chip">${e.category}</span>
+      </div>
+      <div style="padding:14px 14px 16px">
+        <div class="feed-title">${e.title}</div>
+        <div class="feed-sub">${bulletLine(e.city, e.venue, e.time)}</div>
+        <div class="feed-meta">
+          <div class="avatar-row">
+            ${avatars}
+            <span class="mini">+ ${Math.max(0, e.goingCount - e.invited.length)} going</span>
+          </div>
+          <div class="actions">
+            <button class="like-card" onclick="toggleLike(event,'${e.id}')">
+              <div class="heart">${e.liked?'♥':'♡'}</div>
+              <div style="line-height:1.1">Like</div>
+              <div>•</div>
+              <div>${e.likes}</div>
+            </button>
+            <button class="join-btn" onclick="toggleJoin('${e.id}')">${e.joined?'Joined':'Join'}</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+function renderFeedHTML(items){ return `<div class="feed-grid">${items.map(feedCardHTML).join('')}</div>`; }
+function screenDiscover(skipMount){
+  seedContacts(); seedFeed();
+  const tabs = [
+    {id:"for_you", label:"For you"},
+    {id:"trending", label:"Trending"},
+    {id:"new", label:"New"},
+    {id:"friends", label:"Friends"}
+  ];
+  function renderTabs(){
+    return `<div class="feed-tabs">
+      ${tabs.map(t=>`<div class="tab ${S.feedFilter===t.id?'active':''}" onclick="setFeedFilter('${t.id}')">${t.label}</div>`).join('')}
+    </div>`;
+  }
+  function getFiltered(){
+    const base = [...S.feed];
+    if(S.feedFilter==="trending") base.sort((a,b)=>b.likes - a.likes);
+    if(S.feedFilter==="new") base.reverse();
+    if(S.feedFilter==="friends") return base.filter((_,i)=> i%2===0);
+    return base;
+  }
+  const items = getFiltered().slice(0, S.feedCursor ? S.feedCursor : 6);
+  const more = items.length < getFiltered().length;
+  const content = `
+    <div class="card">
+      <div class="between"><div class="title">Discover</div><span class="muted">Public-to-Orbit previews</span></div>
+      ${renderTabs()}
+      ${renderFeedHTML(items)}
+      <div class="row" style="margin-top:12px">
+        ${more?`<div class="col"><button class="btn-secondary" onclick="loadMore()">Load more</button></div>`:`<div class="col"><button class="btn-secondary" onclick="screenHome()">Back Home</button></div>`}
+      </div>
+    </div>
+  `;
+  if(skipMount){ el('screen').innerHTML = content; }
+  else mount(content, screenHome);
+}
+function setFeedFilter(id){ S.feedFilter = id; S.feedCursor = 0; screenDiscover(true); }
+function loadMore(){ S.feedCursor = (S.feedCursor||6) + 6; screenDiscover(true); }
+function toggleLike(evt, id){
+  evt.stopPropagation();
+  const ev = S.feed.find(x=>x.id===id); if(!ev) return;
+  ev.liked = !ev.liked;
+  ev.likes += ev.liked ? 1 : -1;
+  screenDiscover(true);
+}
+function toggleJoin(id){
+  const ev = S.feed.find(x=>x.id===id); if(!ev) return;
+  ev.joined = !ev.joined;
+  screenDiscover(true);
+}
+function openEvent(id){
+  const e = S.feed.find(x=>x.id===id); if(!e) return;
+  const goingAvatars = e.invited.map(a=>`<img class="avatar" src="${a.avatar}" alt="${a.name}">`).join('');
+  const modal = document.createElement('div');
+  modal.className = 'modal-scrim';
+  modal.onclick = (ev)=>{ if(ev.target===modal) document.body.removeChild(modal); };
+  modal.innerHTML = `
+    <div class="modal">
+      <div class="modal-cover"><img src="${e.cover}" alt="${e.title}"/></div>
+      <div class="between"><div class="title">${e.title}</div><span class="pill">${e.category}</span></div>
+      <div class="muted" style="margin-top:4px">${bulletLine(e.city, e.venue, e.time)}</div>
+      <div class="row" style="margin-top:8px"><div class="col"><div class="avatar-row">${goingAvatars}</div></div><div class="col" style="text-align:right"><span class="pill">Public to Orbit</span></div></div>
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="document.body.removeChild(this.closest('.modal-scrim'))">Close</button>
+        <button onclick="(function(){const ev=S.feed.find(x=>x.id==='${e.id}'); ev.joined=true; document.body.removeChild(document.querySelector('.modal-scrim')); screenDiscover(true); })()">Join</button>
+      </div>
+    </div>`;
+  document.body.appendChild(modal);
+}
+
+// ---------- CREATE PLAN (6 steps) ----------
+// Step 1/6: Basics
+function screenCreate1Basics(){
+  S.event = {
+    title:"", tagline:"", category:null, subcategory:null,
+    custom_category:null, custom_subcategory:null,
+    city:S.user.home_city, orbit_use_default:true,
+    orbit_radius_km:S.user.orbit_radius_km, mutual_threshold:S.user.mutual_threshold,
+    location_weight:S.user.location_weight, exclusions:new Set(),
+    social:{ mentions:[], hashtags:[], links:[], uploads:[], venue_tag:{name:"", url:""} },
+    chat:{ visibility:"private", threshold:0, post_duration:"7d", admins:[] }
+  };
+  mount(`
+    <div class="card">
+      <div class="title">Create a Plan — Step 1/6 (Basics)</div>
+      <label>Title</label>
+      <input id="evTitle" placeholder="e.g., Coffee meetup at the new spot"/>
+      <div style="height:8px"></div>
+      <label>Tagline (what’s the vibe?)</label>
+      <input id="evTagline" placeholder="e.g., Soft-open — pistachio latte taste test"/>
+      <div class="row" style="margin-top:12px">
+        <div class="col"><button class="btn-secondary" onclick="screenHome()">Cancel</button></div>
+        <div class="col"><button id="to2" onclick="screenCreate2Category()" disabled>Next</button></div>
+      </div>
+    </div>
+  `, screenHome);
+  el('evTitle').addEventListener('input', onBasicsChange);
+  el('evTagline').addEventListener('input', onBasicsChange);
+  function onBasicsChange(){
+    S.event.title = el('evTitle').value.trim();
+    S.event.tagline = el('evTagline').value.trim();
+    el('to2').disabled = !S.event.title;
+  }
+}
+
+// categories base
+S.categoriesBase = [
+  "Fitness & Movement","Outdoors & Nature","Social & Food","Errands (Social Runs)",
+  "Pets","Health & Wellness","Personal Development","Arts & Culture",
+  "Sports & Rec Games","Volunteering & Community"
+];
+S.subByCategoryBase = {
+  "Fitness & Movement": ["Gym session","Group run","Yoga class","Basketball run"],
+  "Outdoors & Nature": ["Hike","Long walk","Bike ride","Dog park meetup"],
+  "Social & Food": ["Coffee meetup","Brunch","Dinner outing","Food market"],
+  "Errands (Social Runs)": ["Costco run","Farmers market","Mall loop","Thrift crawl"],
+  "Pets": ["Group dog walk","Training class","Pet store trip"],
+  "Health & Wellness": ["Mobility session","Meditation","Cold plunge"],
+  "Personal Development": ["Book club","Workshop","Study circle (virtual)"],
+  "Arts & Culture": ["Museum visit","Live music","Film screening"],
+  "Sports & Rec Games": ["Soccer","Pickleball","Bowling"],
+  "Volunteering & Community": ["Clean-up","Food bank","Fundraiser"]
+};
+S.categoriesCustom = [];
+S.subByCategoryCustom = {};
+
+// Step 2/6: Category & Subcategory
+function screenCreate2Category(){
+  mount(`
+    <div class="card">
+      <div class="title">Create a Plan — Step 2/6 (Category)</div>
+      <div class="chips" id="catChips">
+        ${[...S.categoriesBase, ...S.categoriesCustom].map(c=>`<span class="chip" onclick="pickCategory('${c}', this)">${c}</span>`).join('')}
+        <span class="chip" onclick="newCategory()">+ New Category</span>
+      </div>
+      <div id="subBlock" style="display:none; margin-top:12px">
+        <div class="title">Subcategory</div>
+        <div class="chips" id="subChips"></div>
+        <div class="hint" id="soloWarn" style="display:none">Heads up: this sounds like a solo/under-30-minute task. PlanitOrbit is optimized for social sessions ≥ 30 minutes.</div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <div class="col"><button class="btn-secondary" onclick="screenCreate1Basics()">Back</button></div>
+        <div class="col"><button id="to3" onclick="screenCreate3Social()" disabled>Next</button></div>
+      </div>
+    </div>
+  `, screenCreate1Basics);
+}
+function pickCategory(c, node){
+  S.event.category = c; S.event.subcategory = null;
+  document.querySelectorAll('#catChips .chip').forEach(x=>x.classList.remove('active'));
+  if(node) node.classList.add('active');
+  renderSubchips(c);
+}
+function renderSubchips(category){
+  const base = S.subByCategoryBase[category] || [];
+  const custom = (S.subByCategoryCustom[category] || []);
+  const chips = base.concat(custom).map(s=>`<span class="chip" onclick="pickSubcategory('${s}', this)">${s}</span>`).join('');
+  el('subChips').innerHTML = chips + `<span class="chip" onclick="newSubcategory()">+ New Subcategory</span>`;
+  el('subBlock').style.display = '';
+  el('to3').disabled = true;
+}
+function pickSubcategory(s, node){
+  S.event.subcategory = s;
+  document.querySelectorAll('#subChips .chip').forEach(x=>x.classList.remove('active'));
+  node.classList.add('active');
+  const soloTerms = ["yard","mow","clean","laundry","dishes","solo","errand"];
+  const warn = soloTerms.some(t=>s.toLowerCase().includes(t));
+  el('soloWarn').style.display = warn ? '' : 'none';
+  el('to3').disabled = false;
+}
+function newCategory(){
+  const n = prompt("New category name:");
+  if(!n) return;
+  S.categoriesCustom.push(n);
+  pickCategory(n, null);
+  screenCreate2Category();
+}
+function newSubcategory(){
+  const n = prompt("New subcategory name:");
+  if(!n || !S.event.category) return;
+  S.subByCategoryCustom[S.event.category] = S.subByCategoryCustom[S.event.category] || [];
+  S.subByCategoryCustom[S.event.category].push(n);
+  screenCreate2Category();
+  setTimeout(()=>{
+    const chips = Array.from(document.querySelectorAll('#subChips .chip'));
+    const found = chips.find(x=>x.textContent===n);
+    if(found) pickSubcategory(n, found);
+  },0);
+}
+
+// Step 3/6: Social & Content
+function screenCreate3Social(){
+  mount(`
+    <div class="card">
+      <div class="title">Create a Plan — Step 3/6 (Social & Content)</div>
+      <label>@ Mentions (comma-separated)</label>
+      <input id="socMentions" placeholder="@venue, @influencer, @group"/>
+      <div style="height:8px"></div>
+      <label># Hashtags (comma-separated)</label>
+      <input id="socTags" placeholder="#LondonOntario, #Coffee, #OpenMic"/>
+      <div style="height:8px"></div>
+      <label>Links (one per line)</label>
+      <textarea id="socLinks" placeholder="https://instagram.com/p/...\nhttps://facebook.com/events/...\nhttps://maps.google.com/?q=...\nhttps://youtube.com/watch?v=..."></textarea>
+      <div style="height:8px"></div>
+      <label>Upload image/video (flyer, menu, clip)</label>
+      <input id="socUploads" type="file" accept="image/*,video/*" multiple />
+      <div id="uploadList" class="muted" style="margin-top:6px">No files selected.</div>
+      <div style="height:8px"></div>
+      <label>Venue tag</label>
+      <input id="venueName" placeholder="Venue name (optional)"/>
+      <div style="height:8px"></div>
+      <input id="venueURL" placeholder="Venue URL (optional) — Maps or official site"/>
+      <div class="row" style="margin-top:12px">
+        <div class="col"><button class="btn-secondary" onclick="screenCreate2Category()">Back</button></div>
+        <div class="col"><button onclick="saveSocialAndNext()">Next</button></div>
+      </div>
+    </div>
+  `, screenCreate2Category);
+
+  el('socUploads').addEventListener('change', ()=>{
+    const files = Array.from(el('socUploads').files || []);
+    S.event.social.uploads = files.map(f=>({type: f.type.startsWith('video')?'video':'image', name: f.name }));
+    el('uploadList').textContent = files.length ? files.map(f=>f.name).join(', ') : 'No files selected.';
+  });
+}
+function saveSocialAndNext(){
+  const m = el('socMentions').value.trim();
+  const h = el('socTags').value.trim();
+  const L = el('socLinks').value.trim();
+  const vn = el('venueName').value.trim();
+  const vu = el('venueURL').value.trim();
+  S.event.social.mentions = m ? m.split(',').map(x=>x.trim()).filter(Boolean) : [];
+  S.event.social.hashtags = h ? h.split(',').map(x=>x.trim()).filter(Boolean) : [];
+  S.event.social.links = L ? L.split(/\n+/).map(x=>x.trim()).filter(Boolean) : [];
+  S.event.social.venue_tag = { name: vn, url: vu };
+  screenCreate4Planet();
+}
+
+// Step 4/6: Event Planet (location)
+function screenCreate4Planet(){
+  mount(`
+    <div class="card">
+      <div class="title">Create a Plan — Step 4/6 (Event Planet)</div>
+      <label>Event city / area</label>
+      <input id="evCity" value="${S.event.city}" />
+      <div class="row" style="margin-top:8px">
+        <div class="col"><button class="btn-secondary" onclick="useGPS()">Use GPS</button></div>
+        <div class="col"><button onclick="savePlanetAndNext()">Next</button></div>
+      </div>
+      <p class="muted" style="margin-top:6px">This anchors orbit scoring for this event.</p>
+    </div>
+  `, screenCreate3Social);
+}
+function useGPS(){ alert("Prototype: GPS simulated. Keeping current event city."); }
+function savePlanetAndNext(){ const city = el('evCity').value.trim(); if(city) S.event.city = city; screenCreate5Orbit(); }
+
+// Step 5/6: Orbit for This Event (with map and exclusions)
+function screenCreate5Orbit(){
+  mount(`
+    <div class="card">
+      <div class="between"><div class="title">Set Orbit for This Event — Step 5/6</div><span class="pill">${S.event.city}</span></div>
+      <div class="row">
+        <div class="col">
+          <label><input type="checkbox" id="useDefault" ${S.event.orbit_use_default?'checked':''} onchange="toggleUseDefault()"> Use Default Orbit</label>
+        </div>
+        <div class="col" style="text-align:right"><span class="muted">Private by default</span></div>
+      </div>
+    </div>
+    <div id="orbitControls" class="card" style="${S.event.orbit_use_default?'display:none':''}">
+      <div class="row">
+        <div class="col">
+          <label>Orbit size (km)</label>
+          <input type="range" id="orbitR" min="5" max="60" value="${S.event.orbit_radius_km}" oninput="onEventOrbitChange()">
+        </div>
+        <div style="width:70px; text-align:right"><span id="orbitRVal" class="pill">${S.event.orbit_radius_km} km</span></div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <div class="col">
+          <label>Mutual threshold</label>
+          <input type="range" id="mutualT" min="0" max="10" value="${S.event.mutual_threshold}" oninput="onEventOrbitChange()">
+        </div>
+        <div style="width:70px; text-align:right"><span id="mutualTVal" class="pill">≥ ${S.event.mutual_threshold}</span></div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <div class="col">
+          <label>Location weight</label>
+          <input type="range" id="locW" min="0" max="100" value="${Math.round(S.event.location_weight*100)}" oninput="onEventOrbitChange()">
+        </div>
+        <div style="width:90px; text-align:right"><span id="locWVal" class="pill">${Math.round(S.event.location_weight*100)}%</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <svg id="orbitSvg" viewBox="0 0 440 420" preserveAspectRatio="xMidYMid meet"></svg>
+      <div class="muted" style="text-align:center; margin-top:6px">Tap a bubble to “pop” (exclude) / tap again to include.</div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <div class="col"><button class="btn-secondary" onclick="screenCreate4Planet()">Back</button></div>
+        <div class="col"><button onclick="screenCreate6Chat()">Next</button></div>
+      </div>
+    </div>
+  `, screenCreate4Planet);
+  drawOrbitMapForEvent();
+}
+function toggleUseDefault(){ S.event.orbit_use_default = el('useDefault').checked; el('orbitControls').style.display = S.event.orbit_use_default ? 'none' : ''; drawOrbitMapForEvent(); }
+function onEventOrbitChange(){
+  S.event.orbit_radius_km = parseInt(el('orbitR').value,10);
+  S.event.mutual_threshold = parseInt(el('mutualT').value,10);
+  S.event.location_weight = parseInt(el('locW').value,10)/100;
+  el('orbitRVal').textContent = S.event.orbit_radius_km + " km";
+  el('mutualTVal').textContent = "≥ " + S.event.mutual_threshold;
+  el('locWVal').textContent = Math.round(S.event.location_weight*100) + "%";
+  drawOrbitMapForEvent();
+}
+function drawOrbitMapForEvent(){
+  seedContacts();
+  const svg = el('orbitSvg'); svg.innerHTML = "";
+  const w = svg.viewBox.baseVal.width, h = svg.viewBox.baseVal.height;
+  const cx = w/2, cy = h/2;
+  const rMin = 32, rMax = Math.min(w,h)/2 - 16;
+
+  // center planet
+  const meG = document.createElementNS("http://www.w3.org/2000/svg","g");
+  meG.setAttribute("class","me");
+  const meC = document.createElementNS("http://www.w3.org/2000/svg","circle");
+  meC.setAttribute("cx",cx); meC.setAttribute("cy",cy); meC.setAttribute("r", 14);
+  const meT = document.createElementNS("http://www.w3.org/2000/svg","text");
+  meT.setAttribute("x",cx); meT.setAttribute("y",cy+0.5); meT.textContent = "YOU";
+  meT.setAttribute("class","node text");
+  meG.appendChild(meC); meG.appendChild(meT); svg.appendChild(meG);
+
+  const locW = S.event.orbit_use_default ? S.user.location_weight : S.event.location_weight;
+  const T = S.event.orbit_use_default ? S.user.mutual_threshold : S.event.mutual_threshold;
+  const Rkm = S.event.orbit_use_default ? S.user.orbit_radius_km : S.event.orbit_radius_km;
+
+  const filtered = S.contacts.filter(c => c.mutual >= T);
+  const maxMutual = Math.max(...S.contacts.map(x=>x.mutual), 1);
+  const mutualWeight = 1 - locW;
+  const D = 20;
+  const mhatAvg = filtered.length ? filtered.reduce((a,c)=>a + (c.mutual/maxMutual),0)/filtered.length : 0.5;
+  const boundaryScore = mutualWeight * mhatAvg + (1 - mutualWeight) * Math.exp(-Rkm / D);
+  const Rvis = rMin + (rMax - rMin) * (1 - boundaryScore);
+
+  // gradient shadow
+  const defs = document.createElementNS("http://www.w3.org/2000/svg","defs");
+  const grad = document.createElementNS("http://www.w3.org/2000/svg","radialGradient");
+  grad.setAttribute("id","orbitGrad");
+  grad.setAttribute("cx","50%"); grad.setAttribute("cy","50%"); grad.setAttribute("r","60%");
+  const stop1 = document.createElementNS("http://www.w3.org/2000/svg","stop");
+  stop1.setAttribute("offset","70%"); stop1.setAttribute("stop-color","rgba(0,0,0,0.06)");
+  const stop2 = document.createElementNS("http://www.w3.org/2000/svg","stop");
+  stop2.setAttribute("offset","100%"); stop2.setAttribute("stop-color","rgba(0,0,0,0)");
+  grad.appendChild(stop1); grad.appendChild(stop2); defs.appendChild(grad); svg.appendChild(defs);
+
+  const shadow = document.createElementNS("http://www.w3.org/2000/svg","circle");
+  shadow.setAttribute("cx",cx); shadow.setAttribute("cy",cy); shadow.setAttribute("r", Rvis);
+  shadow.setAttribute("fill","url(#orbitGrad)");
+  svg.appendChild(shadow);
+
+  // nodes
+  const groupAngles = {"Gym Crew": -90, "Family": -30, "Church": 30, "Work": 90, "Neighbors": 150, "Ball": 210, "FBA": 270};
+  let inCount = 0;
+  filtered.forEach((c,i)=>{
+    const {score} = scoreContact(c, locW);
+    const r = Math.max(rMin, Math.min(rMax, radiusFromScore(score, rMin, rMax)));
+    const excluded = S.event.exclusions.has(c.id);
+    const inside = !excluded && (r <= Rvis);
+    if (inside) inCount++;
+
+    const baseDeg = groupAngles[c.group] ?? (i/filtered.length)*360;
+    const jitter = (i%7)*6 - 18;
+    const theta = (baseDeg + jitter) * Math.PI/180;
+    const x = cx + r * Math.cos(theta);
+    const y = cy + r * Math.sin(theta);
+
+    const g = document.createElementNS("http://www.w3.org/2000/svg","g");
+    g.setAttribute("class","node" + (excluded ? " excluded" : ""));
+    g.setAttribute("data-id", c.id);
+
+    const circle = document.createElementNS("http://www.w3.org/2000/svg","circle");
+    circle.setAttribute("cx", x); circle.setAttribute("cy", y);
+    circle.setAttribute("r", inside ? 10 : 8);
+    circle.setAttribute("fill", inside ? colorByGroup(c.group) : "#999");
+    circle.setAttribute("opacity", inside ? 1 : 0.45);
+
+    const text = document.createElementNS("http://www.w3.org/2000/svg","text");
+    text.setAttribute("x", x); text.setAttribute("y", y+0.5);
+    text.textContent = initials(c.name);
+
+    g.appendChild(circle); g.appendChild(text);
+    g.addEventListener('click', ()=>{
+      if (S.event.exclusions.has(c.id)) S.event.exclusions.delete(c.id);
+      else S.event.exclusions.add(c.id);
+      g.style.transform = "scale(1.2)";
+      setTimeout(()=>{ g.style.transform = "scale(1)"; drawOrbitMapForEvent(); }, 100);
+    });
+    svg.appendChild(g);
+  });
+
+  const lbl = document.createElementNS("http://www.w3.org/2000/svg","text");
+  lbl.setAttribute("x", cx); lbl.setAttribute("y", cy + Rvis + 14);
+  lbl.setAttribute("text-anchor","middle"); lbl.setAttribute("fill","#666"); lbl.setAttribute("font-size","11");
+  lbl.textContent = inCount + " in orbit • ~" + Math.round(Rkm) + " km";
+  svg.appendChild(lbl);
+}
+
+// Step 6/6: Chat & Privacy
+function screenCreate6Chat(){
+  mount(`
+    <div class="card">
+      <div class="title">Chat & Privacy — Step 6/6</div>
+      <div class="item" style="display:flex; justify-content:space-between; gap:10px; align-items:center; border:1px solid #eee; padding:12px; border-radius:12px;">
+        <div><b>Chat visibility</b><br><span class="muted">Private by default. Public-to-Orbit shows a preview to people in your orbit.</span></div>
+        <div>
+          <select id="chatVis" onchange="onChatVisChange()">
+            <option value="private" ${S.event.chat.visibility==='private'?'selected':''}>Private (attendees only)</option>
+            <option value="public" ${S.event.chat.visibility==='public'?'selected':''}>Public to Orbit</option>
+          </select>
+        </div>
+      </div>
+      <div id="publicControls" style="margin-top:8px; ${S.event.chat.visibility==='public'?'':'display:none'}">
+        <label>Mutual friend threshold (preview visibility)</label>
+        <input type="range" id="visThresh" min="0" max="10" value="${S.event.chat.threshold}" oninput="updateVisThresh()">
+        <div style="text-align:right"><span id="visThreshVal" class="pill">≥ ${S.event.chat.threshold}</span></div>
+      </div>
+      <div class="item" style="margin-top:8px; display:flex; justify-content:space-between; gap:10px; align-items:center; border:1px solid #eee; padding:12px; border-radius:12px;">
+        <div><b>Post-event chat duration</b></div>
+        <select id="chatDur" onchange="onChatDurChange()">
+          <option value="1d" ${S.event.chat.post_duration==='1d'?'selected':''}>1 day</option>
+          <option value="3d" ${S.event.chat.post_duration==='3d'?'selected':''}>3 days</option>
+          <option value="7d" ${S.event.chat.post_duration==='7d'?'selected':''}>7 days</option>
+          <option value="inf" ${S.event.chat.post_duration==='inf'?'selected':''}>Indefinite</option>
+        </select>
+      </div>
+      <div class="card" style="margin-top:8px">
+        <div class="between"><div class="title">Admins</div><button class="btn-secondary" style="width:auto" onclick="addAdmin()">+ Add</button></div>
+        <div id="adminList" class="list"></div>
+      </div>
+      <div class="row" style="margin-top:12px"><div class="col"><button class="btn-secondary" onclick="screenCreate5Orbit()">Back</button></div><div class="col"><button onclick="screenInvite()">Next: Invites</button></div></div>
+    </div>
+  `, screenCreate5Orbit);
+  renderAdmins();
+}
+function onChatVisChange(){ const v = el('chatVis').value; S.event.chat.visibility = v; el('publicControls').style.display = (v==='public') ? '' : 'none'; }
+function updateVisThresh(){ const v = parseInt(el('visThresh').value,10); S.event.chat.threshold = v; el('visThreshVal').textContent = "≥ " + v; }
+function onChatDurChange(){ S.event.chat.post_duration = el('chatDur').value; }
+function renderAdmins(){
+  const box = document.getElementById('adminList');
+  if(!S.event.chat.admins.length) { box.innerHTML = `<div class="muted">No admins added.</div>`; return; }
+  box.innerHTML = S.event.chat.admins.map((n,i)=>`<div class="item" style="display:flex; justify-content:space-between; align-items:center; border:1px solid #eee; padding:10px; border-radius:10px; margin-top:6px"><span>${n}</span><button class="btn-ghost" onclick="removeAdmin(${i})">Remove</button></div>`).join('');
+}
+function addAdmin(){ const n = prompt("Type a name to add as admin:"); if(!n) return; S.event.chat.admins.push(n); renderAdmins(); }
+function removeAdmin(i){ S.event.chat.admins.splice(i,1); renderAdmins(); }
+
+// Invites (filtered by event orbit + exclusions)
+function screenInvite(){
+  seedContacts();
+  const locW = S.event.orbit_use_default ? S.user.location_weight : S.event.location_weight;
+  const T = S.event.orbit_use_default ? S.user.mutual_threshold : S.event.mutual_threshold;
+  const Rkm = S.event.orbit_use_default ? S.user.orbit_radius_km : S.event.orbit_radius_km;
+  const D = 20;
+  const filtered = S.contacts.filter(c => c.mutual >= T);
+  const maxMutual = Math.max(...S.contacts.map(x=>x.mutual), 1);
+  const mutualWeight = 1 - locW;
+  const mhatAvg = filtered.length ? filtered.reduce((a,c)=>a + (c.mutual/maxMutual),0)/filtered.length : 0.5;
+  const boundaryScore = mutualWeight * mhatAvg + (1 - mutualWeight) * Math.exp(-Rkm / D);
+  const rMin = 32, rMax = 180;
+  function inside(c){
+    const {score} = scoreContact(c, locW);
+    const r = radiusFromScore(score, rMin, rMax);
+    return !S.event.exclusions.has(c.id) && r <= (rMin + (rMax - rMin) * (1 - boundaryScore));
+  }
+  const candidates = filtered.filter(inside).sort((a,b)=>b.mutual - a.mutual);
+  mount(`
+    <div class="card">
+      <div class="between"><div class="title">Invites</div><span class="muted">${candidates.length} suggested</span></div>
+      <div id="candList" class="list">${candidates.map(c=>`<label class="item" style="display:flex; justify-content:space-between; align-items:center; border:1px solid #eee; padding:10px; border-radius:12px; margin-top:6px"><span>${c.name}</span><span class="muted">${c.mutual} mutual • ~${c.dist_km} km</span><input type="checkbox" data-id="${c.id}"></label>`).join('')}</div>
+      <div class="row" style="margin-top:10px"><div class="col"><button class="btn-secondary" onclick="addOutside()">Add from outside orbit</button></div><div class="col"><button onclick="finishCreate()">Send Invites</button></div></div>
+      <div class="card" style="margin-top:8px">
+        <div class="title">Orbit Chat Privacy</div>
+        <div><span class="pill">${S.event.chat.visibility==='private'?'🔒 Private':'🌐 Public to Orbit (≥ '+(S.event.chat.threshold||0)+')'}</span> • Chat open ${S.event.chat.post_duration}</div>
+      </div>
+    </div>
+  `, screenCreate6Chat);
+}
+function addOutside(){ const n = prompt("Invite someone outside orbit (type a name):"); if(!n) return; alert(n + " added (prototype)."); }
+function finishCreate(){ alert("Invites sent. Event created!"); screenHome(); }
+
+// ---------- SETTINGS ----------
+function screenSettings(){
+  mount(`
+    <div class="card"><div class="title">Settings</div><p class="muted">Manage defaults.</p></div>
+    <div class="card">
+      <div><b>Home Planet</b></div>
+      <input id="homeCity" value="${S.user.home_city}"/>
+      <div class="row" style="margin-top:8px"><div class="col"><button class="btn-secondary" onclick="screenHome()">Cancel</button></div><div class="col"><button onclick="saveHome()">Save</button></div></div>
+    </div>
+    <div class="card">
+      <div class="between"><div class="title">Onboarding</div><button class="btn-secondary" style="width:auto" onclick="screenOnboarding1()">Re-run</button></div>
+      <div class="muted">${S.user.onboarding.completed ? 'Completed' : 'Incomplete'} • version ${S.user.onboarding.version}</div>
+    </div>
+  `, screenHome);
+}
+function saveHome(){ const city = el('homeCity').value.trim(); if(city) S.user.home_city = city; screenHome(); }
+
+// ---------- Init ----------
+seedContacts(); seedFeed();
+screenSignup1();
+</script>
+</body>
+</html>
